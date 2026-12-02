@@ -2,7 +2,7 @@ use std::{collections::HashMap, time::{SystemTime, UNIX_EPOCH}};
 
 use log::warn;
 use serde::{Serialize, Deserialize};
-use serenity::all::{ChannelId, Timestamp, User, UserId};
+use serenity::all::{ChannelId, Timestamp, UserId};
 use sqlx::{FromRow, Row};
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]
