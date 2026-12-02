@@ -104,7 +104,10 @@ pub fn create_statistics_embed() -> (CreateEmbed, Vec<CreateActionRow>) {
     let components = vec![
         CreateActionRow::Buttons(vec![
             CreateButton::new("stat-leaders-all").label("Leaderboard (All Time)").style(ButtonStyle::Danger),
-            CreateButton::new("stat-custom").label("Custom Range").style(ButtonStyle::Success),
+        ]),
+        CreateActionRow::Buttons(vec![
+            CreateButton::new("stat-custom-global").label("Advanced (Global)").style(ButtonStyle::Success),
+            CreateButton::new("stat-custom-user").label("Advanced (User)").style(ButtonStyle::Secondary),
         ]),
         CreateActionRow::Buttons(vec![
             CreateButton::new("stat-templates-top").label("Top Templates").style(ButtonStyle::Danger),
@@ -115,9 +118,12 @@ pub fn create_statistics_embed() -> (CreateEmbed, Vec<CreateActionRow>) {
     (embed, components)
 }
 
-pub fn create_ranged_statistics_embed(range: (u64, u64)) -> (CreateEmbed, Vec<CreateActionRow>) {
+pub fn create_ranged_statistics_embed(range: (u64, u64), user: Option<UserId>) -> (CreateEmbed, Vec<CreateActionRow>) {
     let embed = CreateEmbed::new().title("Recruitment Statistics").description(
-        format!("From <t:{}:f> to <t:{}:f>", range.0, range.1)
+        match user {
+            Some(id) => format!("From <t:{}:f> to <t:{}:f> (user: {})", range.0, range.1, id.mention()),
+            None => format!("From <t:{}:f> to <t:{}:f>", range.0, range.1)
+        }
     );
 
     let components = vec![
@@ -133,11 +139,14 @@ pub fn create_ranged_statistics_embed(range: (u64, u64)) -> (CreateEmbed, Vec<Cr
                 ]
             })
         ),
-        CreateActionRow::Buttons(vec![
+        CreateActionRow::Buttons(if user.is_none() { vec![
             CreateButton::new("stat-leaders-custom").label("Leaderboard").style(ButtonStyle::Danger),
             CreateButton::new("stat-csv-custom").label("Raw Data").style(ButtonStyle::Secondary),
             CreateButton::new("stat-graph-custom").label("Graph").style(ButtonStyle::Success),
-        ]),
+        ] } else { vec![
+            CreateButton::new("stat-csv-custom").label("Raw Data").style(ButtonStyle::Secondary),
+            CreateButton::new("stat-graph-custom").label("Graph").style(ButtonStyle::Success),
+        ] }),
     ];
 
     (embed, components)

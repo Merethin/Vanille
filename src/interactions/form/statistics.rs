@@ -3,7 +3,7 @@ use std::time::Duration;
 use itertools::Itertools;
 use serenity::{all::{
     ActionRowComponent, CacheHttp, ComponentInteraction, Context, CreateActionRow, CreateAttachment, CreateInputText, CreateInteractionResponse, CreateModal, EditInteractionResponse, InputTextStyle, ModalInteraction
-}, builder::CreateInteractionResponseMessage, collector::ComponentInteractionCollector, model::application::ComponentInteractionDataKind};
+}, builder::CreateInteractionResponseMessage, collector::ComponentInteractionCollector, model::{application::ComponentInteractionDataKind, id::UserId}};
 
 use crate::{bot::{Data, Error, util::{self, Modal}}, embeds::{create_ranged_statistics_embed, create_template_embed}};
 use vanille_models::report::ReportEntry;
@@ -73,11 +73,17 @@ async fn handle_ranged_leaders(
 }
 
 async fn handle_ranged_csv(
-    ctx: &Context, data: &Data, modal: &ModalInteraction, range: (u64, u64)
+    ctx: &Context, data: &Data, modal: &ModalInteraction,
+    user: Option<UserId>, range: (u64, u64)
 ) -> Result<(), Error> {
-    let entries = ReportEntry::query(
-        &data.inner.pool, modal.channel_id, Some(range)
-    ).await?;
+    let entries = match user {
+        Some(id) => ReportEntry::query_by_user(
+            &data.inner.pool, modal.channel_id, id, range
+        ).await?,
+        None => ReportEntry::query(
+            &data.inner.pool, modal.channel_id, Some(range)
+        ).await?
+    };
 
     if entries.is_empty() {
         modal.edit_response(ctx.http(), 
@@ -115,12 +121,17 @@ ctx.http(), EditInteractionResponse::new().content(format!(
 
 async fn handle_ranged_graph(
     ctx: &Context, data: &Data, 
-    modal: &ModalInteraction, range: (u64, u64),
+    modal: &ModalInteraction, range: (u64, u64), user: Option<UserId>,
     region: &str, kind: &str
 ) -> Result<(), Error> {
-    let entries = ReportEntry::query(
-        &data.inner.pool, modal.channel_id, Some(range)
-    ).await?;
+    let entries = match user {
+        Some(id) => ReportEntry::query_by_user(
+            &data.inner.pool, modal.channel_id, id, range
+        ).await?,
+        None => ReportEntry::query(
+            &data.inner.pool, modal.channel_id, Some(range)
+        ).await?
+    };
 
     if entries.is_empty() {
         modal.edit_response(ctx.http(), 
@@ -159,11 +170,15 @@ ctx.http(), EditInteractionResponse::new().content(format!(
 }
 
 pub async fn process_stat_ranged_form(
-    ctx: &Context, data: &Data, modal: &ModalInteraction
+    ctx: &Context, data: &Data, modal: &ModalInteraction, user_specific: bool
 ) -> Result<(), Error> {
-    let region = data.inner.queues.lock().await.get(&modal.channel_id).map(|q| q.region.clone());
+    let mut title = data.inner.queues.lock().await.get(&modal.channel_id).map(|q| q.region.clone());
 
-    if region.is_none() {
+    if user_specific {
+        title = modal.member.as_ref().map(|m| m.display_name().to_string());
+    }
+
+    if title.is_none() {
         util::direct_reply(
             ctx, Modal(modal),
             "Invalid interaction: no queue linked to channel", true
@@ -178,7 +193,12 @@ pub async fn process_stat_ranged_form(
         return Ok(());
     };
 
-    let (embed, components) = create_ranged_statistics_embed(range);
+    let user_id = match user_specific {
+        true => Some(modal.user.id),
+        false => None,
+    };
+
+    let (embed, components) = create_ranged_statistics_embed(range, user_id);
     modal.edit_response(ctx.http(), EditInteractionResponse::new().embed(embed).components(components)).await?;
 
     let message = modal.get_response(ctx.http()).await?;
@@ -200,13 +220,13 @@ pub async fn process_stat_ranged_form(
                     },
                     "stat-csv-custom" => {
                         interaction.create_response(ctx.http(), CreateInteractionResponse::Acknowledge).await?;
-                        return handle_ranged_csv(ctx, data, modal, range).await;
+                        return handle_ranged_csv(ctx, data, modal, user_id, range).await;
                     },
                     "stat-graph-custom" => {
                         match kind {
                             Some(kind) => {
                                 interaction.create_response(ctx.http(), CreateInteractionResponse::Acknowledge).await?;
-                                return handle_ranged_graph(ctx, data, modal, range, &region.unwrap(), &kind).await;
+                                return handle_ranged_graph(ctx, data, modal, range, user_id, &title.unwrap(), &kind).await;
                             },
                             None => {
                                 interaction.create_response(ctx.http(), CreateInteractionResponse::Message(

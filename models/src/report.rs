@@ -2,7 +2,7 @@ use std::{collections::HashMap, time::{SystemTime, UNIX_EPOCH}};
 
 use log::warn;
 use serde::{Serialize, Deserialize};
-use serenity::all::{ChannelId, Timestamp, UserId};
+use serenity::all::{ChannelId, Timestamp, User, UserId};
 use sqlx::{FromRow, Row};
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]
@@ -189,6 +189,22 @@ impl ReportEntry {
                 FROM delivery_reports WHERE queue = $1"
             ).bind(queue.get() as i64).fetch_all(pool).await
         }
+    }
+
+    pub async fn query_by_user(
+        pool: &sqlx::PgPool,
+        queue: ChannelId,
+        user: UserId,
+        range: (u64, u64)
+    ) -> Result<Vec<ReportEntry>, sqlx::Error> {
+        sqlx::query_as(
+    "SELECT name, event, origin, queue, queue_time, recruiter, sender, template, sent_time, moved, moved_time
+            FROM delivery_reports WHERE queue = $1 AND sent_time BETWEEN $2 AND $3 AND recruiter = $4"
+        ).bind(queue.get() as i64)
+        .bind(range.0 as i64)
+        .bind(range.1 as i64)
+        .bind(user.get() as i64)
+        .fetch_all(pool).await
     }
     
     pub async fn mark_move(

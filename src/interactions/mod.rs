@@ -32,7 +32,8 @@ pub async fn handle_component_interaction(
         "statistics" => click::create_statistics_menu(ctx, data, component).await,
         // Statistics menu buttons
         "stat-leaders-all" => click::handle_stat_leaders_all(ctx, data, component).await,
-        "stat-custom" => form::spawn_stat_time_form(ctx, data, component, "stat-custom-report").await,
+        "stat-custom-global" => form::spawn_stat_time_form(ctx, data, component, "stat-custom-report-global").await,
+        "stat-custom-user" => form::spawn_stat_time_form(ctx, data, component, "stat-custom-report-user").await,
         "stat-templates-top" => click::handle_stat_templates_top(ctx, data, component).await,
         "stat-template-check" => form::spawn_template_id_form(ctx, data, component).await,
         // Session DM buttons
@@ -67,7 +68,8 @@ pub async fn handle_modal_interaction(
         match modal.data.custom_id.as_str() {
             "setup-modal" => form::process_setup_form(ctx, data, modal).await,
             "stream-start-modal" => form::process_session_form(ctx, data, modal).await,
-            "stat-custom-report" => form::process_stat_ranged_form(ctx, data, modal).await,
+            "stat-custom-report-global" => form::process_stat_ranged_form(ctx, data, modal, false).await,
+            "stat-custom-report-user" => form::process_stat_ranged_form(ctx, data, modal, true).await,
             "stat-template-check-report" => form::process_stat_template_check_form(ctx, data, modal).await,
             _ => Ok(())
         }
