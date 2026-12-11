@@ -233,14 +233,12 @@ pub fn create_edit_queue_embed(
         ]),
         CreateActionRow::Buttons(vec![
             CreateButton::new("edit-queue-threshold").label("Edit Threshold"),
-            CreateButton::new("delete-queue-threshold").label("Delete Threshold").style(ButtonStyle::Danger)
+            CreateButton::new("delete-queue-threshold").label("Delete Threshold").style(ButtonStyle::Danger),
+            CreateButton::new("clear-queue-role-channel").label("Clear Role and Channel").style(ButtonStyle::Danger)
         ]),
         CreateActionRow::Buttons(vec![
             CreateButton::new("edit-hide-count").label("Toggle Hide Count"),
             CreateButton::new("edit-unread-threshold").label("Edit Unread Threshold").style(ButtonStyle::Secondary)
-        ]),
-        CreateActionRow::Buttons(vec![
-            CreateButton::new("clear-queue-role-channel").label("Clear Role and Channel").style(ButtonStyle::Danger)
         ]),
     ])
 }
