@@ -23,7 +23,7 @@ pub async fn edit_queue(
     };
 
     let (embed, components) = create_edit_queue_embed(
-        &queue.region, queue.size, &queue.filter.regions, &queue.settings.inactivity_pings, &queue.filter.regexes
+        &queue.region, queue.size, &queue.filter.regions, &queue.settings, &queue.filter.regexes
     );
 
     drop(queues);

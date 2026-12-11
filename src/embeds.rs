@@ -6,18 +6,22 @@ use serenity::{all::{ButtonStyle, ChannelType, CreateActionRow, CreateButton, Cr
 
 use caramel::ns::{UserAgent, format::prettify_name};
 
-use crate::{queue::{InactivityPingSettings, Nation, Queue}, session::RecruitDelay};
+use crate::{queue::{Nation, Queue, QueueSettings}, session::RecruitDelay};
 use vanille_models::report::TemplateStats;
 
 pub fn create_queue_embed(
     queue: &Queue,
     sessions: Vec<UserId>,
-    leaders: &Vec<(UserId, usize)>
+    leaders: &Vec<(UserId, usize)>,
 ) -> (CreateEmbed, Vec<CreateActionRow>) {
     let embed = CreateEmbed::new().title(
         format!("{} Recruitment Center", prettify_name(&queue.region))
     ).fields(vec![
-        ("Nations in Queue", format!("`{}`", &queue.amount_in_queue().to_string()), false),
+        if queue.settings.hide_nation_count {
+            ("Queue Status", if queue.amount_in_queue() > 0 { "🟡 Recruiters needed".to_string() } else { "🟢 Empty".to_string() }, false)
+        } else {
+            ("Nations in Queue", format!("`{}`", &queue.amount_in_queue().to_string()), false)
+        },
         ("Last Nation Added", FormattedTimestamp::new(queue.last_updated(), Some(FormattedTimestampStyle::RelativeTime)).to_string(), false),
         ("Last Telegram Sent", match queue.last_telegram_sent() {
             Some((time, user)) => {
@@ -182,25 +186,27 @@ pub fn create_edit_queue_embed(
     region: &String,
     size: usize,
     filter: &Vec<String>,
-    ping_settings: &InactivityPingSettings,
+    settings: &QueueSettings,
     regex_filters: &Vec<Regex>,
 ) -> (CreateEmbed, Vec<CreateActionRow>) {
     let embed = CreateEmbed::new().title(
         format!("Editing Queue: {}", prettify_name(&region))
     ).field(
-        "Maximum Size", size.to_string(), false
+        "Maximum Size", size.to_string(), true
+    ).field(
+        "Hide Nation Count", settings.hide_nation_count.to_string(), true,
     ).field(
         "Excluded Regions", if filter.is_empty() { "None".into() } else { filter.iter().join(", ") }, false
     ).field(
-        "Reminder Threshold", ping_settings.thresholds.map_or(
+        "Reminder Threshold", settings.inactivity_pings.thresholds.map_or(
             "No reminders".into(), |(fill, time)| format!("Queue over {fill} nations and last telegram over {time} minutes")
         ), false
     ).field(
-        "Reminder Role", ping_settings.ping_role.map_or(
+        "Reminder Role", settings.inactivity_pings.ping_role.map_or(
             "None (reminders won't ping)".into(), |role| role.mention().to_string()
         ), false
     ).field(
-        "Reminder Channel", ping_settings.ping_channel.map_or(
+        "Reminder Channel", settings.inactivity_pings.ping_channel.map_or(
             "None (reminders won't be sent)".into(), |channel| channel.mention().to_string()
         ), false
     ).field(
@@ -228,6 +234,10 @@ pub fn create_edit_queue_embed(
         CreateActionRow::Buttons(vec![
             CreateButton::new("edit-queue-threshold").label("Edit Threshold"),
             CreateButton::new("delete-queue-threshold").label("Delete Threshold").style(ButtonStyle::Danger)
+        ]),
+        CreateActionRow::Buttons(vec![
+            CreateButton::new("edit-hide-count").label("Toggle Hide Count"),
+            CreateButton::new("edit-unread-threshold").label("Edit Unread Threshold").style(ButtonStyle::Secondary)
         ]),
         CreateActionRow::Buttons(vec![
             CreateButton::new("clear-queue-role-channel").label("Clear Role and Channel").style(ButtonStyle::Danger)

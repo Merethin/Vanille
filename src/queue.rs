@@ -78,7 +78,9 @@ pub struct InactivityPingSettings {
 
 #[derive(Debug, Serialize, Deserialize, Default)]
 pub struct QueueSettings {
-    pub inactivity_pings: InactivityPingSettings
+    pub inactivity_pings: InactivityPingSettings,
+    pub mark_unread: Option<usize>,
+    pub hide_nation_count: bool,
 }
 
 #[derive(Debug, FromRow)]
@@ -97,6 +99,8 @@ pub struct Queue {
     last_telegram: Option<(Timestamp, UserId)>,
     #[sqlx(skip)]
     last_reminder: Timestamp,
+    #[sqlx(skip)]
+    recently_marked_unread: bool,
     #[sqlx(skip)]
     pub leaders: Vec<(UserId, usize)>
 }
@@ -125,6 +129,7 @@ impl Queue {
             last_update: Timestamp::now(),
             last_telegram: None,
             last_reminder: Timestamp::now(),
+            recently_marked_unread: false,
             leaders: Vec::new()
         }
     }
@@ -220,6 +225,10 @@ impl Queue {
                 self.leaders = leaders;
             }
 
+            if self.queue.nations.len() == 0 {
+                self.recently_marked_unread = false;
+            }
+
             Some(self.generate_queue_update(sessions, &self.leaders))
         } else {
             None
@@ -256,6 +265,7 @@ impl Queue {
                     last_update: Timestamp::now(),
                     last_telegram: None,
                     last_reminder: Timestamp::now(),
+                    recently_marked_unread: false,
                     leaders: ReportEntry::get_queue_leaders(pool, &[channel.get() as i64]).await?
                 }
             );
@@ -381,6 +391,24 @@ impl Queue {
                 prettify_name(&self.region),
                 fill_threshold
             )
+        ))
+    }
+
+    pub fn mark_unread_if_needed(&mut self) -> Option<(ChannelId, String)> {
+        if self.recently_marked_unread {
+            return None;
+        }
+
+        match self.settings.mark_unread {
+            None => return None,
+            Some(value) => if self.amount_in_queue() < value { return None; },
+        }
+
+        self.recently_marked_unread = true;
+
+        Some((
+            self.channel,
+            "Recruiters needed!".to_string()
         ))
     }
 }

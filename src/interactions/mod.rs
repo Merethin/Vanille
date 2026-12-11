@@ -44,8 +44,10 @@ pub async fn handle_component_interaction(
         "edit-queue-regions" => form::spawn_queue_regions_form(ctx, data, component).await,
         "edit-queue-threshold" => form::spawn_queue_threshold_form(ctx, data, component).await,
         "edit-queue-filter" => form::spawn_queue_filter_form(ctx, data, component).await,
+        "edit-unread-threshold" => form::spawn_queue_unread_threshold_form(ctx, data, component).await,
         "delete-queue-threshold" => click::handle_delete_queue_threshold(ctx, data, component).await,
         "clear-queue-role-channel" => click::handle_clear_queue_role_and_channel(ctx, data, component).await,
+        "edit-hide-count" => click::handle_toggle_hide_count(ctx, data, component).await,
         // Queue editing dropdowns
         "edit-queue-role" => dropdown::handle_edit_queue_role(ctx, data, component).await,
         "edit-queue-channel" => dropdown::handle_edit_queue_channel(ctx, data, component).await,
@@ -62,6 +64,7 @@ pub async fn handle_modal_interaction(
             "queue-regions-modal" => form::process_queue_regions_form(ctx, data, modal, key).await,
             "queue-threshold-modal" => form::process_queue_threshold_form(ctx, data, modal, key).await,
             "queue-filter-modal" => form::process_queue_filter_form(ctx, data, modal, key).await,
+            "queue-unread-modal" => form::process_queue_unread_threshold_form(ctx, data, modal, key).await,
             _ => Ok(()),
         }
     } else {
