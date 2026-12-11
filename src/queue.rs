@@ -5,11 +5,12 @@ use log::warn;
 use lazy_static::lazy_static;
 use regex::Regex;
 
+use serde::{Deserialize, Serialize};
 use serenity::all::{
     CacheHttp, ChannelId, Context, CreateActionRow, CreateEmbed, EditMessage, Mentionable, MessageId, RoleId, Timestamp, UserId
 };
 
-use sqlx::{prelude::FromRow, Row};
+use sqlx::{Row, prelude::FromRow, types::Json};
 
 use crate::embeds::create_queue_embed;
 use vanille_models::{report::ReportEntry, user_data::UserData};
@@ -68,6 +69,18 @@ impl QueueMessageUpdate {
 pub const QUEUE_TELEGRAM_BUFFER: i64 = 5; // 5 seconds past normal telegram cooldown
 const REMINDER_COOLDOWN: i64 = 6 * 3600; // Four hours at least between each reminder ping.
 
+#[derive(Debug, Serialize, Deserialize, Default)]
+pub struct InactivityPingSettings {
+    pub thresholds: Option<(u64, u64)>,
+    pub ping_channel: Option<ChannelId>,
+    pub ping_role: Option<RoleId>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+pub struct QueueSettings {
+    pub inactivity_pings: InactivityPingSettings
+}
+
 #[derive(Debug, FromRow)]
 pub struct Queue {
     pub channel: ChannelId,
@@ -75,9 +88,7 @@ pub struct Queue {
     pub region: String,
     pub filter: Filter,
     pub size: usize,
-    pub thresholds: Option<(u64, u64)>,
-    pub ping_channel: Option<ChannelId>,
-    pub ping_role: Option<RoleId>,
+    pub settings: Json<QueueSettings>,
     #[sqlx(skip)]
     queue: QueueImpl,
     #[sqlx(skip)]
@@ -109,9 +120,7 @@ impl Queue {
             region,
             filter,
             size,
-            thresholds: None,
-            ping_channel: None,
-            ping_role: None,
+            settings: Json(QueueSettings::default()),
             queue: QueueImpl::default(),
             last_update: Timestamp::now(),
             last_telegram: None,
@@ -230,8 +239,6 @@ impl Queue {
         let mut map = HashMap::new();
         for value in vec {
             let channel = ChannelId::new(value.get::<i64, &str>("channel_id") as u64);
-            let fill_threshold = value.get::<Option<i64>, &str>("fill_threshold").and_then(|v| Some(v as u64));
-            let time_threshold = value.get::<Option<i64>, &str>("time_threshold").and_then(|v| Some(v as u64));
             let regexes = value.get::<Vec<String>, &str>("regex_filters").into_iter().filter_map(|v| Regex::new(&v).ok()).collect();
             map.insert(
                 channel,
@@ -244,9 +251,7 @@ impl Queue {
                         regexes
                     },
                     size: value.get::<i64, &str>("size") as usize,
-                    thresholds: fill_threshold.zip(time_threshold),
-                    ping_channel: value.get::<Option<i64>, &str>("ping_channel").and_then(|v| Some(ChannelId::new(v as u64))),
-                    ping_role: value.get::<Option<i64>, &str>("ping_role").and_then(|v| Some(RoleId::new(v as u64))),
+                    settings: value.try_get::<Json<QueueSettings>, &str>("settings").unwrap_or_default(),
                     queue: QueueImpl::default(),
                     last_update: Timestamp::now(),
                     last_telegram: None,
@@ -264,28 +269,21 @@ impl Queue {
         pool: &sqlx::PgPool
     ) {
         let result = sqlx::query(
-           "INSERT INTO queues (channel_id, message_id, region, size, excluded_regions, 
-                fill_threshold, time_threshold, ping_channel, ping_role, regex_filters)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (channel_id) DO UPDATE
+           "INSERT INTO queues (channel_id, message_id, region, size, excluded_regions, regex_filters, settings)
+                VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (channel_id) DO UPDATE
                 SET message_id = EXCLUDED.message_id,
                 region = EXCLUDED.region,
                 size = EXCLUDED.size,
                 excluded_regions = EXCLUDED.excluded_regions,
-                fill_threshold = EXCLUDED.fill_threshold,
-                time_threshold = EXCLUDED.time_threshold,
-                ping_channel = EXCLUDED.ping_channel,
-                ping_role = EXCLUDED.ping_role,
-                regex_filters = EXCLUDED.regex_filters"
+                regex_filters = EXCLUDED.regex_filters,
+                settings = EXCLUDED.settings"
             ).bind(self.channel.get() as i64)
             .bind(self.message.get() as i64)
             .bind(&self.region)
             .bind(self.size as i64)
             .bind(&self.filter.regions)
-            .bind(self.thresholds.and_then(|v| Some(v.0 as i64)))
-            .bind(self.thresholds.and_then(|v| Some(v.1 as i64)))
-            .bind(self.ping_channel.and_then(|v| Some(v.get() as i64)))
-            .bind(self.ping_role.and_then(|v| Some(v.get() as i64)))
             .bind(self.filter.regexes.iter().map(|v| v.as_str()).collect::<Vec<_>>())
+            .bind(&self.settings)
             .execute(pool).await;
 
         if result.is_err() {
@@ -348,15 +346,15 @@ impl Queue {
     }
 
     pub fn make_reminder_if_needed(&mut self) -> Option<(ChannelId, String)> {
-        let Some((fill_threshold, time_threshold)) = self.thresholds else {
+        let Some((fill_threshold, time_threshold)) = self.settings.inactivity_pings.thresholds else {
             return None;
         };
 
-        let Some(channel) = self.ping_channel else {
+        let Some(channel) = self.settings.inactivity_pings.ping_channel else {
             return None;
         };
 
-        let Some(role) = self.ping_role else {
+        let Some(role) = self.settings.inactivity_pings.ping_role else {
             return None;
         };
 

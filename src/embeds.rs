@@ -2,11 +2,11 @@ use std::cmp::Ordering;
 
 use itertools::Itertools;
 use regex::Regex;
-use serenity::{all::{ButtonStyle, ChannelId, ChannelType, CreateActionRow, CreateButton, CreateEmbed, CreateSelectMenu, CreateSelectMenuKind, FormattedTimestamp, FormattedTimestampStyle, Mentionable, RoleId, UserId}, builder::CreateSelectMenuOption};
+use serenity::{all::{ButtonStyle, ChannelType, CreateActionRow, CreateButton, CreateEmbed, CreateSelectMenu, CreateSelectMenuKind, FormattedTimestamp, FormattedTimestampStyle, Mentionable, UserId}, builder::CreateSelectMenuOption};
 
 use caramel::ns::{UserAgent, format::prettify_name};
 
-use crate::{queue::{Nation, Queue}, session::RecruitDelay};
+use crate::{queue::{InactivityPingSettings, Nation, Queue}, session::RecruitDelay};
 use vanille_models::report::TemplateStats;
 
 pub fn create_queue_embed(
@@ -182,9 +182,7 @@ pub fn create_edit_queue_embed(
     region: &String,
     size: usize,
     filter: &Vec<String>,
-    thresholds: &Option<(u64, u64)>,
-    ping_channel: &Option<ChannelId>,
-    ping_role: &Option<RoleId>,
+    ping_settings: &InactivityPingSettings,
     regex_filters: &Vec<Regex>,
 ) -> (CreateEmbed, Vec<CreateActionRow>) {
     let embed = CreateEmbed::new().title(
@@ -194,15 +192,15 @@ pub fn create_edit_queue_embed(
     ).field(
         "Excluded Regions", if filter.is_empty() { "None".into() } else { filter.iter().join(", ") }, false
     ).field(
-        "Reminder Threshold", thresholds.map_or(
+        "Reminder Threshold", ping_settings.thresholds.map_or(
             "No reminders".into(), |(fill, time)| format!("Queue over {fill} nations and last telegram over {time} minutes")
         ), false
     ).field(
-        "Reminder Role", ping_role.map_or(
+        "Reminder Role", ping_settings.ping_role.map_or(
             "None (reminders won't ping)".into(), |role| role.mention().to_string()
         ), false
     ).field(
-        "Reminder Channel", ping_channel.map_or(
+        "Reminder Channel", ping_settings.ping_channel.map_or(
             "None (reminders won't be sent)".into(), |channel| channel.mention().to_string()
         ), false
     ).field(

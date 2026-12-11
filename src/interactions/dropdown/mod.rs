@@ -33,7 +33,7 @@ pub async fn handle_edit_queue_role(
         return Ok(());
     };
 
-    queue.ping_role = role;
+    queue.settings.inactivity_pings.ping_role = role;
     queue.insert(&data.inner.pool).await;
 
     util::direct_reply(
@@ -74,7 +74,7 @@ pub async fn handle_edit_queue_channel(
         return Ok(());
     };
 
-    queue.ping_channel = channel;
+    queue.settings.inactivity_pings.ping_channel = channel;
     queue.insert(&data.inner.pool).await;
 
     util::direct_reply(

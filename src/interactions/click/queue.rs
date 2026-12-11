@@ -21,7 +21,7 @@ pub async fn handle_delete_queue_threshold(
         return Ok(());
     };
 
-    queue.thresholds = None;
+    queue.settings.inactivity_pings.thresholds = None;
     queue.insert(&data.inner.pool).await;
 
     util::direct_reply(
@@ -50,8 +50,8 @@ pub async fn handle_clear_queue_role_and_channel(
         return Ok(());
     };
 
-    queue.ping_role = None;
-    queue.ping_channel = None;
+    queue.settings.inactivity_pings.ping_role = None;
+    queue.settings.inactivity_pings.ping_channel = None;
     queue.insert(&data.inner.pool).await;
 
     util::direct_reply(

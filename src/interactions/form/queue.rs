@@ -147,7 +147,7 @@ pub async fn process_queue_size_form(
     queue.insert(&data.inner.pool).await;
 
     let (embed, components) = create_edit_queue_embed(
-        &queue.region, queue.size, &queue.filter.regions, &queue.thresholds, &queue.ping_channel, &queue.ping_role, &queue.filter.regexes
+        &queue.region, queue.size, &queue.filter.regions, &queue.settings.inactivity_pings, &queue.filter.regexes
     );
 
     if let Err(err) = ctx.http().edit_original_interaction_response(
@@ -212,7 +212,7 @@ pub async fn process_queue_regions_form(
     queue.insert(&data.inner.pool).await;
 
     let (embed, components) = create_edit_queue_embed(
-        &queue.region, queue.size, &queue.filter.regions, &queue.thresholds, &queue.ping_channel, &queue.ping_role, &queue.filter.regexes
+        &queue.region, queue.size, &queue.filter.regions, &queue.settings.inactivity_pings, &queue.filter.regexes
     );
 
     if let Err(err) = ctx.http().edit_original_interaction_response(
@@ -277,7 +277,7 @@ pub async fn process_queue_filter_form(
     queue.insert(&data.inner.pool).await;
 
     let (embed, components) = create_edit_queue_embed(
-        &queue.region, queue.size, &queue.filter.regions, &queue.thresholds, &queue.ping_channel, &queue.ping_role, &queue.filter.regexes
+        &queue.region, queue.size, &queue.filter.regions, &queue.settings.inactivity_pings, &queue.filter.regexes
     );
 
     if let Err(err) = ctx.http().edit_original_interaction_response(
@@ -356,12 +356,12 @@ pub async fn process_queue_threshold_form(
         return Ok(());
     }
 
-    queue.thresholds = Some((fill_threshold, time_threshold));
+    queue.settings.inactivity_pings.thresholds = Some((fill_threshold, time_threshold));
 
     queue.insert(&data.inner.pool).await;
 
     let (embed, components) = create_edit_queue_embed(
-        &queue.region, queue.size, &queue.filter.regions, &queue.thresholds, &queue.ping_channel, &queue.ping_role, &queue.filter.regexes
+        &queue.region, queue.size, &queue.filter.regions, &queue.settings.inactivity_pings, &queue.filter.regexes
     );
 
     if let Err(err) = ctx.http().edit_original_interaction_response(
