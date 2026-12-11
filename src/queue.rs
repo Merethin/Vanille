@@ -80,6 +80,7 @@ pub struct InactivityPingSettings {
 pub struct QueueSettings {
     pub inactivity_pings: InactivityPingSettings,
     pub mark_unread: Option<usize>,
+    #[serde(default)]
     pub hide_nation_count: bool,
 }
 

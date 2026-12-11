@@ -211,6 +211,10 @@ pub fn create_edit_queue_embed(
         ), false
     ).field(
         "Regex Filters", if regex_filters.is_empty() { "None".into() } else { regex_filters.iter().map(|v| format!("`{}`", v.as_str())).join("\n") }, false
+    ).field(
+        "Unread Threshold", settings.mark_unread.map_or(
+            "None".into(), |count| count.to_string()
+        ), false
     );
 
     (embed, vec![
