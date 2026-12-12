@@ -7,6 +7,7 @@ mod bot;
 mod config;
 mod embeds;
 mod api;
+mod filter;
 
 use caramel::ns::api::Client;
 use log::{warn, error};

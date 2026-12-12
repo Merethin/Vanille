@@ -106,11 +106,6 @@ pub struct Queue {
     pub leaders: Vec<(UserId, usize)>
 }
 
-lazy_static! {
-    static ref NUMBER_RE: Regex = Regex::new(r#"^[0-9a-z_-]+[0-9]+$"#).unwrap();
-    static ref ROMAN_RE: Regex = Regex::new(r#"^[0-9a-z_-]+_m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$"#).unwrap();
-}
-
 impl Queue {
     pub fn new(
         channel: ChannelId,
@@ -329,11 +324,6 @@ impl Queue {
     ) -> Option<QueueMessageUpdate> {
         if region == self.region 
         || !self.filter.matches(region) {
-            return None;
-        }
-
-        if NUMBER_RE.is_match(nation)
-        || ROMAN_RE.is_match(nation) {
             return None;
         }
 
