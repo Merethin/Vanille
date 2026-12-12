@@ -1,7 +1,7 @@
 use std::process::exit;
 use serenity::all::Context;
 use futures::future;
-use log::{error, info};
+use log::{error, warn};
 use regex::Regex;
 use lazy_static::lazy_static;
 
@@ -33,12 +33,12 @@ pub async fn akari_task(ctx: Context, data: Data) {
 
                 if NUMBER_RE.is_match(&nation)
                 || ROMAN_RE.is_match(&nation) {
-                    info!("Nation '{}' skipped globally: matches numbered puppet filter", nation);
+                    warn!("Nation '{}' skipped globally: matches numbered puppet filter", nation);
                     continue;
                 }
 
                 if let Some(substring) = filter.check(&nation) {
-                    info!("Nation '{}' skipped globally: substring '{}' is shared by other nations", nation, substring);
+                    warn!("Nation '{}' skipped globally: substring '{}' is shared by other nations", nation, substring);
                     continue;
                 }
 

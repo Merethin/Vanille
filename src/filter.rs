@@ -4,7 +4,7 @@ pub struct AutomaticPuppetFilter {
     names_seen: VecDeque<String>,
 }
 
-const SUBSTRING_MIN_LENGTH: usize = 5;
+const SUBSTRING_LENGTH: usize = 5;
 const MIN_SUBSTRING_MATCHES: usize = 5;
 const MAX_NAMES_SEEN_SIZE: usize = 25;
 
@@ -16,10 +16,8 @@ impl AutomaticPuppetFilter {
     fn substrings<'a>(name: &'a str) -> HashMap<&'a str, usize> {
         let mut map = HashMap::new();
 
-        for length in SUBSTRING_MIN_LENGTH..=name.len() {
-            for start in 0..=(name.len() - length) {
-                map.insert(&name[start..start+length], 0);
-            }
+        for start in 0..=(name.len() - SUBSTRING_LENGTH) {
+            map.insert(&name[start..start+SUBSTRING_LENGTH], 0);
         }
 
         map
