@@ -2,7 +2,6 @@ use std::{collections::{HashMap, HashSet, VecDeque}};
 use caramel::ns::format::prettify_name;
 use itertools::Itertools;
 use log::warn;
-use lazy_static::lazy_static;
 use regex::Regex;
 
 use serde::{Deserialize, Serialize};
