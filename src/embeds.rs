@@ -139,7 +139,8 @@ pub fn create_ranged_statistics_embed(range: (u64, u64), user: Option<UserId>) -
                     CreateSelectMenuOption::new("Sender Activity by Hour of Day", "sender_activity"),
                     CreateSelectMenuOption::new("Sender Leaderboard with Categories", "sender_category"),
                     CreateSelectMenuOption::new("Sender Leaderboard with Delivery Intervals", "sender_delivery_time"),
-                    CreateSelectMenuOption::new("Successful Recruits by Delivery Interval", "successful_recruits")
+                    CreateSelectMenuOption::new("Successful Recruits by Delivery Interval", "successful_recruits"),
+                    CreateSelectMenuOption::new("Successful Recruits by Sender", "successful_recruits_sender")
                 ]
             })
         ),

@@ -25,6 +25,7 @@ async fn generate_plot(
         "sender_category" => generate_sender_category_plot(region, entries).await,
         "sender_delivery_time" => generate_sender_delivery_time_plot(region, entries).await,
         "successful_recruits" => generate_successful_recruits_plot(region, entries).await,
+        "successful_recruits_sender" => generate_successful_recruits_sender_plot(region, entries).await,
         _ => {
             // awful practice but this is a test cli tool
             // and I can't be bothered to make a new error type just for this

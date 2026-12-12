@@ -147,6 +147,7 @@ async fn handle_ranged_graph(
             "sender_category" => generate_sender_category_plot(region, &entries).await?,
             "sender_delivery_time" => generate_sender_delivery_time_plot(region, &entries).await?,
             "successful_recruits" => generate_successful_recruits_plot(region, &entries).await?,
+            "successful_recruits_sender" => generate_successful_recruits_sender_plot(region, &entries).await?,
             _ => {
                 modal.edit_response(ctx.http(), 
                     EditInteractionResponse::new().content(
