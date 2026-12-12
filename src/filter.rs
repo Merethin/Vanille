@@ -41,6 +41,10 @@ impl AutomaticPuppetFilter {
     }
 
     pub fn check(&mut self, name: &str) -> Option<String> {
+        if name.len() < SUBSTRING_LENGTH {
+            return None;
+        }
+
         let potential_match = self.matches(name);
 
         self.names_seen.push_back(name.to_string());
